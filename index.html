@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>金属イオンの定性分析</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef5f4;color:#142e32;font:1rem/1.65 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:clamp(16px,4vw,36px)}
+header{border-bottom:2px solid #a8c9c4;margin-bottom:20px;padding-bottom:14px}
+h1{margin:0;font-size:clamp(1.55rem,5vw,2.2rem)}
+header p{margin:2px 0;color:#36565b}
+section{background:white;border:1px solid #c9dbd8;border-radius:16px;padding:clamp(16px,4vw,28px)}
+progress{display:block;width:100%;height:10px;accent-color:#00685c}
+#status{font-weight:700;color:#36565b;margin:10px 0}
+h2{font-size:1.2rem;margin:12px 0 18px}
+button{font:inherit;font-weight:650;border-radius:8px;cursor:pointer;padding:10px 14px}
+#options{display:grid;gap:8px}
+#options button{text-align:left;background:#f6faf9;color:inherit;border:1px solid #a8c9c4}
+#options button:hover:not(:disabled){background:#e1f1ed;border-color:#00685c}
+#options button:disabled{cursor:default;opacity:1}
+#options .correct{background:#e1f4e8;border-color:#26744b;color:#12492c}
+#options .wrong{background:#fff0ee;border-color:#ac4640;color:#802b26}
+button:focus-visible,h2:focus-visible{outline:3px solid #1759a9;outline-offset:3px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.actions button{background:#00685c;color:white;border:1px solid #00685c}
+.actions button:hover{background:#004e45}
+#feedback:not(:empty){background:#eef5fa;border-left:4px solid #336578;padding:10px 12px;margin:16px 0 0}
+#feedback p{margin:4px 0 0}
+</style>
+</head>
+<body>
+<main>
+<header><h1>金属イオンの定性分析</h1><p>高校化学｜金属イオンの分離と確認</p></header>
+<section aria-labelledby="question">
+<progress id="progress" aria-label="クイズの進み具合"></progress>
+<p id="status"></p>
+<h2 id="question" tabindex="-1"></h2>
+<div id="options"></div>
+<div id="feedback" aria-live="polite"></div>
+<div class="actions">
+<button id="next" hidden></button>
+<button id="retry" hidden>間違えた問題を解き直す</button>
+<button id="restart" hidden>全問を解き直す</button>
+</div>
+</section>
+</main>
+<script>
+'use strict';
+const questions = [
+  ['Ag⁺、Pb²⁺、Cu²⁺、Fe³⁺、Al³⁺、Zn²⁺、Ba²⁺、Na⁺を含む水溶液に希塩酸を加えると、どのイオンが塩化物の沈殿を生じるか。',
+   'Ag⁺とPb²⁺', 'Cu²⁺とZn²⁺', 'Fe³⁺とAl³⁺', 'Ba²⁺とNa⁺',
+   'Ag⁺はAgCl、Pb²⁺はPbCl₂として沈殿する。どちらも白色である。'],
+  ['AgClとPbCl₂の混合沈殿を熱水で処理し、熱いうちにろ過した。主にろ液へ移る金属イオンはどれか。',
+   'Pb²⁺', 'Ag⁺', '両方', 'どちらも移らない',
+   'PbCl₂は温度が高いほど水に溶けやすい。AgClは熱水にも溶けにくく、主に沈殿側に残る。'],
+  ['AgClの白色沈殿に過剰のアンモニア水を加えると、どのイオンが生じて沈殿が溶けるか。',
+   '[Ag(NH₃)₂]⁺', '[Cu(NH₃)₄]²⁺', '[Al(OH)₄]⁻', 'Pb²⁺',
+   'Ag⁺にNH₃が2分子配位し、ジアンミン銀(I)イオンを生じる。水溶液は無色である。'],
+  ['Pb²⁺を含む水溶液にクロム酸カリウム水溶液を加えると、何が生じるか。',
+   '黄色のPbCrO₄', '白色のPbCrO₄', '黄色のPbCl₂', '白色のPbCl₂',
+   'Pb²⁺とCrO₄²⁻が結びつき、黄色のクロム酸鉛(II)が沈殿する。'],
+  ['塩化物の沈殿を除いた酸性のろ液に硫化水素を通じると、どの沈殿が生じるか。',
+   '黒色のCuS', '白色のZnS', '赤褐色のFe(OH)₃', '白色のBaCO₃',
+   '酸性ではS²⁻の濃度が低い。この条件でもCuSは沈殿する一方、この分離操作ではZn²⁺はろ液に残る。'],
+  ['Cu²⁺を含む水溶液に過剰のアンモニア水を加えると、最終的にどのような水溶液になるか。',
+   '深青色', '血赤色', '無色', '黄緑色',
+   'テトラアンミン銅(II)イオン [Cu(NH₃)₄]²⁺ により、深青色を示す。'],
+  ['CuSを除いたろ液から硫化水素を追い出したあと、希硝酸を加える目的は何か。',
+   'Fe²⁺をFe³⁺に酸化する', 'Fe³⁺をFe²⁺に還元する', 'Zn²⁺をZnSとして沈殿させる', 'Na⁺を沈殿させる',
+   'Fe³⁺は硫化水素によってFe²⁺に還元されている。希硝酸でFe³⁺に戻すと、後の操作でFe(OH)₃として分離できる。'],
+  ['Fe³⁺、Al³⁺、Zn²⁺、Ba²⁺、Na⁺を含む分離途中のろ液に過剰のアンモニア水を加えると、どの組合せで沈殿が生じるか。',
+   'Fe(OH)₃とAl(OH)₃', 'Al(OH)₃とZnS', 'Fe(OH)₃とBaCO₃', 'ZnSとBaCO₃',
+   'NH₃が水と反応して生じるOH⁻により、赤褐色のFe(OH)₃と白色のAl(OH)₃が沈殿する。Zn²⁺は過剰のNH₃と錯イオンをつくり、ろ液側に残る。'],
+  ['Fe(OH)₃とAl(OH)₃の混合沈殿に過剰の水酸化ナトリウム水溶液を加えてろ過した。ろ液に含まれるアルミニウムの化学種はどれか。',
+   '[Al(OH)₄]⁻', 'Al³⁺', 'Al(OH)₃', '[Al(NH₃)₄]³⁺',
+   'Al(OH)₃は両性水酸化物で、過剰のOH⁻と反応して[Al(OH)₄]⁻になり、ろ液に移る。Fe(OH)₃は沈殿として残る。'],
+  ['[Al(OH)₄]⁻を含むろ液に希塩酸を加えて酸性にした後、アンモニア水を加えると何が生じるか。',
+   '白色のAl(OH)₃', '赤褐色のFe(OH)₃', '白色のZnS', '黄色のPbCrO₄',
+   '酸性にすると[Al(OH)₄]⁻はAl³⁺になる。アンモニア水を加えると、白色のAl(OH)₃が再び沈殿する。'],
+  ['Fe³⁺を含む水溶液にチオシアン酸カリウム水溶液を加えると、どのような変化が見られるか。',
+   '水溶液が血赤色になる', '水溶液が深青色になる', '赤褐色の沈殿が生じる', '白色の沈殿が生じる',
+   'Fe³⁺とSCN⁻が結びついて錯イオンをつくり、水溶液が血赤色になる。'],
+  ['Fe(OH)₃とAl(OH)₃を除いたろ液に、弱塩基性で硫化水素を通じると、どの沈殿が生じるか。',
+   '白色のZnS', '黒色のZnS', '黒色のCuS', '白色のBaCO₃',
+   '弱塩基性では酸性のときよりS²⁻の濃度が高くなり、Zn²⁺を白色のZnSとして沈殿させられる。Cu²⁺は先の操作で除いている。'],
+  ['Ba²⁺とNa⁺を含むろ液に炭酸アンモニウム水溶液を加えてろ過した。沈殿とろ液の組合せとして正しいものはどれか。',
+   '沈殿はBaCO₃、ろ液にはNa⁺', '沈殿はNa₂CO₃、ろ液にはBa²⁺', '沈殿はBaCl₂、ろ液にはNa⁺', '沈殿はBaCO₃とNa₂CO₃',
+   'Ba²⁺は白色のBaCO₃として沈殿する。炭酸ナトリウムは水に溶けるため、Na⁺はろ液に残る。'],
+  ['Ba²⁺とNa⁺を別々に炎色反応で確認した。炎の色の組合せとして正しいものはどれか。',
+   'Ba²⁺は黄緑色、Na⁺は黄色', 'Ba²⁺は黄色、Na⁺は黄緑色', 'Ba²⁺は青緑色、Na⁺は黄色', 'Ba²⁺は黄緑色、Na⁺は赤紫色',
+   'バリウムの炎色は黄緑色、ナトリウムの炎色は黄色である。'],
+  ['混合水溶液からZn²⁺を分離したい。希塩酸で塩化物の沈殿を除いた後、Zn²⁺はどのように移るか。',
+   '酸性で硫化水素を通じる段階ではろ液に残り、後に弱塩基性で硫化水素を通じると沈殿する',
+   '酸性で硫化水素を通じると沈殿し、Cu²⁺はろ液に残る',
+   '希硝酸を加えた段階で沈殿する',
+   '弱塩基性で硫化水素を通じてもろ液に残り、炭酸アンモニウムを加えて初めて沈殿する',
+   '最初の硫化水素の操作ではCuSを除く。その後、FeとAlの水酸化物を除いたろ液から、弱塩基性でZnSを沈殿させる。']
+];
+const byId = id => document.getElementById(id);
+const progress = byId('progress');
+const status = byId('status');
+const question = byId('question');
+const options = byId('options');
+const feedback = byId('feedback');
+const next = byId('next');
+const retry = byId('retry');
+const restart = byId('restart');
+let round;
+let position;
+let missed;
+
+function shuffle(items) {
+  for (let index = items.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [items[index], items[other]] = [items[other], items[index]];
+  }
+  return items;
+}
+
+function start(items, focus = true) {
+  round = items;
+  position = 0;
+  missed = [];
+  retry.hidden = true;
+  restart.hidden = true;
+  progress.max = round.length;
+  showQuestion(focus);
+}
+
+function showQuestion(focus = true) {
+  const [prompt, answer, ...remaining] = round[position];
+  const explanation = remaining.pop();
+  progress.value = position;
+  status.textContent = `第 ${position + 1} 問 / 全 ${round.length} 問`;
+  question.textContent = prompt;
+  options.replaceChildren();
+  feedback.replaceChildren();
+  next.hidden = true;
+  next.textContent = position + 1 === round.length ? '結果を見る' : '次の問題へ';
+
+  for (const choice of shuffle([answer, ...remaining])) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = choice;
+    button.addEventListener('click', () => {
+      const correct = choice === answer;
+      if (!correct) missed.push(round[position]);
+      for (const option of options.children) {
+        option.disabled = true;
+        if (option.textContent === answer) option.classList.add('correct');
+      }
+      if (!correct) button.classList.add('wrong');
+      const result = document.createElement('strong');
+      result.textContent = correct ? '正解' : `不正解。正解は「${answer}」です。`;
+      const detail = document.createElement('p');
+      detail.textContent = explanation;
+      feedback.replaceChildren(result, detail);
+      progress.value = position + 1;
+      next.hidden = false;
+      next.focus();
+    });
+    options.append(button);
+  }
+  if (focus) question.focus();
+}
+
+next.addEventListener('click', () => {
+  position++;
+  if (position < round.length) {
+    showQuestion();
+    return;
+  }
+  status.textContent = '結果';
+  question.textContent = `${round.length} 問中 ${round.length - missed.length} 問正解`;
+  options.replaceChildren();
+  feedback.replaceChildren();
+  next.hidden = true;
+  retry.hidden = missed.length === 0;
+  restart.hidden = false;
+  question.focus();
+});
+retry.addEventListener('click', () => start([...missed]));
+restart.addEventListener('click', () => start(questions));
+start(questions, false);
+</script>
+</body>
+</html>
